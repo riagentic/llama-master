@@ -16,7 +16,7 @@ import {
   assertExists,
   assertStringIncludes,
 } from "@std/assert";
-import { bootCells, testUI } from "aio/testing";
+import { bootCells, type TestUI, testUI } from "aio/testing";
 import { join } from "@std/path";
 
 // One throwaway app home for the whole file. It has to be set before anything
@@ -86,8 +86,7 @@ import type { Build } from "../src/lib/types.ts";
 const testUILocally = (
   app: typeof App,
   name: string,
-  // deno-lint-ignore no-explicit-any
-  fn: (ui: any) => Promise<void>,
+  fn: (ui: TestUI) => Promise<void>,
 ): void => {
   if (Deno.env.get("CI")) Deno.test.ignore(name, () => {});
   else testUI(app, name, fn);
