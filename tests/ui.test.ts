@@ -82,6 +82,17 @@ import {
 } from "../src/ui/actions.ts";
 import type { Build } from "../src/lib/types.ts";
 
+/** A test that needs this machine's GPU and drivers: reported as ignored on CI. */
+const testUILocally = (
+  app: typeof App,
+  name: string,
+  // deno-lint-ignore no-explicit-any
+  fn: (ui: any) => Promise<void>,
+): void => {
+  if (Deno.env.get("CI")) Deno.test.ignore(name, () => {});
+  else testUI(app, name, fn);
+};
+
 /** A temp directory holding one real GGUF, cleaned up by the caller. */
 async function withModel(fn: (dir: string) => Promise<void>): Promise<void> {
   const dir = await Deno.makeTempDir({ prefix: "llama-master-ui-" });
@@ -764,7 +775,7 @@ testUI(
   },
 );
 
-testUI(
+testUILocally(
   App,
   "a Fix button shows the exact command before it runs",
   async (ui_) => {
@@ -1436,7 +1447,7 @@ testUI(
   },
 );
 
-testUI(
+testUILocally(
   App,
   "with optimal-automatically on, Start re-tunes for the selected model",
   async (ui_) => {
@@ -1934,7 +1945,8 @@ for (
     ["Storage", "storage", "What llama.master is using"],
   ] as const
 ) {
-  testUI(App, `the ${name} page renders its own detail`, async (ui_) => {
+  const run = name === "GPU" ? testUILocally : testUI;
+  run(App, `the ${name} page renders its own detail`, async (ui_) => {
     // Settle first: `ui.tab` is persisted and its rehydration on mount is
     // async, so a rail click issued before it lands is silently reverted.
     await ui_.settle();
