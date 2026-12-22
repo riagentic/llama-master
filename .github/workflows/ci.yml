@@ -1,0 +1,36 @@
+# Correctness only: format, lint, type check, and tests of the app, the client and the Rust core on Linux.
+# Builds and releases are made locally.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # aio is not part of this repo: link the release deno.json pins, as `am pin` does.
+      - run: |
+          git clone --quiet --depth 1 --branch "$(jq -r .aioVersion deno.json)" https://github.com/riagentic/aio.git ../aio
+          mkdir -p dep && ln -s ../../aio dep/aio
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.x # aio's minimum is 2.9.0
+      - run: deno install
+      # A checkout gives every file the time it was written; the wasm guard compares times.
+      - run: touch src/llama-sys.wasm
+      - run: deno task fmt --check
+      - run: deno task lint
+      - run: deno task check
+      # Left out: three tests that read this machine's GPU and drivers (no GPU here).
+      - run: deno task test --filter '/^(?!a Fix button shows the exact command|the GPU page renders its own detail|with optimal-automatically on, Start re-tunes)/'
+      - run: deno task test:rust
+      - run: deno test -A tests/
+        working-directory: client
